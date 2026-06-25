@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:p023/core/config/app_config.dart';
 import 'package:p023/core/errors/app_exception.dart';
@@ -222,6 +223,14 @@ class FatSecretApiService {
     if (value == null) return 0;
     return double.tryParse(value.toString()) ?? 0;
   }
+
+  @visibleForTesting
+  List<FatSecretFood> parseSearchResultsForTest(Map<String, dynamic> data) =>
+      _parseSearchResults(data);
+
+  @visibleForTesting
+  FatSecretFood? parseFoodDetailForTest(Map<String, dynamic> data) =>
+      _parseFoodDetail(data);
 }
 
 class FatSecretException extends AppException {

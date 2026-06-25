@@ -44,6 +44,17 @@ The Google Services plugin is applied in:
 - `android/settings.gradle.kts`
 - `android/app/build.gradle.kts`
 
+## Enable Anonymous Auth (required for AI scan)
+
+If the app shows a blank screen or `configuration-not-found` on web:
+
+1. Open [Firebase Console → Authentication](https://console.firebase.google.com/project/calorieai-p023/authentication)
+2. Click **Get started** if Authentication is not set up yet
+3. Go to **Sign-in method** → enable **Anonymous** → Save
+4. Restart the app (`flutter run`)
+
+Food search (FatSecret) and local meal tracking work without Firebase Auth.
+
 ## Production (recommended)
 
 1. **App Check** — protect your Gemini quota: https://firebase.google.com/docs/app-check

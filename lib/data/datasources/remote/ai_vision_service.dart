@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:p023/core/errors/app_exception.dart';
+import 'package:p023/core/services/firebase_bootstrap.dart';
 import 'package:p023/domain/entities/food_analysis.dart';
 
 class AiVisionService {
@@ -42,6 +43,13 @@ If unsure, give your best reasonable estimate.
   }
 
   Future<FoodAnalysis> analyzeFoodImage(List<int> imageBytes) async {
+    if (!FirebaseBootstrap.isAuthReady) {
+      throw const AiException(
+        'Firebase AI unavailable. Enable Anonymous sign-in in Firebase Console '
+        '(Authentication → Sign-in method → Anonymous), then restart the app.',
+      );
+    }
+
     try {
       final response = await _generativeModel.generateContent(
         [

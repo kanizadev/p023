@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -31,28 +32,40 @@ class PlatformImageHelper {
     BuildContext context,
     XFile file,
   ) async {
-    final uiSettings = <PlatformUiSettings>[
-      AndroidUiSettings(
-        toolbarTitle: 'Crop Food Image',
-        toolbarColor: AppColors.primary,
-        toolbarWidgetColor: Colors.white,
-      ),
-      IOSUiSettings(title: 'Crop Food Image'),
-      WebUiSettings(
-        context: context,
-        presentStyle: WebPresentStyle.dialog,
-        size: const CropperSize(width: 520, height: 520),
-      ),
-    ];
+    try {
+      final uiSettings = <PlatformUiSettings>[
+        AndroidUiSettings(
+          toolbarTitle: 'Crop Food Image',
+          toolbarColor: AppColors.primary,
+          toolbarWidgetColor: Colors.white,
+        ),
+        IOSUiSettings(title: 'Crop Food Image'),
+        WebUiSettings(
+          context: context,
+          presentStyle: WebPresentStyle.dialog,
+          size: const CropperSize(width: 520, height: 520),
+        ),
+      ];
 
-    final cropped = await ImageCropper().cropImage(
-      sourcePath: file.path,
-      uiSettings: uiSettings,
-    );
+      final cropped = await ImageCropper().cropImage(
+        sourcePath: file.path,
+        uiSettings: uiSettings,
+      );
 
-    if (cropped == null) return null;
+      if (cropped != null) {
+        final bytes = await cropped.readAsBytes();
+        return PickedImage(bytes: bytes, path: cropped.path);
+      }
+    } catch (e) {
+      debugPrint('Image crop failed, using original image: $e');
+    }
 
-    final bytes = await cropped.readAsBytes();
-    return PickedImage(bytes: bytes, path: cropped.path);
+    // Web fallback: use picked image without cropping.
+    if (kIsWeb) {
+      final bytes = await file.readAsBytes();
+      return PickedImage(bytes: bytes, path: file.path);
+    }
+
+    return null;
   }
 }
