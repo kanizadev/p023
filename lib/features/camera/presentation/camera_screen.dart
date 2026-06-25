@@ -37,8 +37,11 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       context.push('/analysis');
     } catch (e) {
       if (mounted) {
+        final message = e.toString().contains('permission')
+            ? 'Camera or photo permission denied. Allow access in browser/device settings.'
+            : 'Failed to pick image: $e';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to pick image: $e')),
+          SnackBar(content: Text(message)),
         );
       }
     } finally {
