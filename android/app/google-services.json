@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "60392169270",
+    "project_id": "calorieai-p023",
+    "storage_bucket": "calorieai-p023.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:60392169270:android:e9a034b2ec9c3e494e9d97",
+        "android_client_info": {
+          "package_name": "com.example.p023"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCsk0qUpcefve6zRBq-jku1bCR8nKBqk14"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

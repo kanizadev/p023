@@ -30,14 +30,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _navigate() async {
-    await Future<void>.delayed(const Duration(seconds: 2));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
 
-    final isLoggedIn = ref.read(authRepositoryProvider).currentUserId != null;
-    if (isLoggedIn) {
+    final guestService = ref.read(guestUserServiceProvider);
+    if (guestService.hasCompletedOnboarding) {
       context.go('/home');
     } else {
-      context.go('/login');
+      context.go('/welcome');
     }
   }
 
@@ -90,7 +90,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'AI-Powered Nutrition Tracking',
+                  'Your personal nutrition companion',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: Colors.white70,
                       ),

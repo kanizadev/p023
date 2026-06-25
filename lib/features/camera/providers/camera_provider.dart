@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:p023/core/utils/image_utils.dart';
@@ -9,28 +9,32 @@ enum CameraState { idle, analyzing, done, error }
 
 class FoodScanState {
   const FoodScanState({
-    this.imageFile,
+    this.imageBytes,
+    this.imagePath,
     this.analysis,
     this.uploadedUrl,
     this.status = CameraState.idle,
     this.error,
   });
 
-  final File? imageFile;
+  final Uint8List? imageBytes;
+  final String? imagePath;
   final FoodAnalysis? analysis;
   final String? uploadedUrl;
   final CameraState status;
   final String? error;
 
   FoodScanState copyWith({
-    File? imageFile,
+    Uint8List? imageBytes,
+    String? imagePath,
     FoodAnalysis? analysis,
     String? uploadedUrl,
     CameraState? status,
     String? error,
   }) {
     return FoodScanState(
-      imageFile: imageFile ?? this.imageFile,
+      imageBytes: imageBytes ?? this.imageBytes,
+      imagePath: imagePath ?? this.imagePath,
       analysis: analysis ?? this.analysis,
       uploadedUrl: uploadedUrl ?? this.uploadedUrl,
       status: status ?? this.status,
@@ -46,8 +50,8 @@ class FoodScanNotifier extends Notifier<FoodScanState> {
   @override
   FoodScanState build() => const FoodScanState();
 
-  void setImage(File file) {
-    state = FoodScanState(imageFile: file);
+  void setImage({required Uint8List bytes, required String path}) {
+    state = FoodScanState(imageBytes: bytes, imagePath: path);
   }
 
   void reset() {
@@ -55,29 +59,28 @@ class FoodScanNotifier extends Notifier<FoodScanState> {
   }
 
   Future<void> analyzeImage() async {
-    final file = state.imageFile;
-    if (file == null) return;
+    final bytes = state.imageBytes;
+    if (bytes == null) return;
 
     state = state.copyWith(status: CameraState.analyzing, error: null);
 
     try {
-      final compressed = await ImageUtils.compressImage(file);
-      final bytes = await ImageUtils.fileToBytes(compressed);
-
+      final compressed = await ImageUtils.compressBytes(bytes);
       final userId = ref.read(currentUserIdProvider);
-      String? imageUrl;
-      if (userId != null) {
-        imageUrl = await ref
-            .read(mealRepositoryProvider)
-            .uploadMealImage(userId, compressed.path);
-      }
+      final imagePath = state.imagePath ?? '';
+
+      final imageUrl = imagePath.isNotEmpty
+          ? await ref
+              .read(mealRepositoryProvider)
+              .uploadMealImage(userId, imagePath)
+          : '';
 
       final analysis =
-          await ref.read(aiRepositoryProvider).analyzeFoodImage(bytes);
+          await ref.read(aiRepositoryProvider).analyzeFoodImage(compressed);
 
       state = state.copyWith(
         analysis: analysis,
-        uploadedUrl: imageUrl,
+        uploadedUrl: imageUrl.isNotEmpty ? imageUrl : imagePath,
         status: CameraState.done,
       );
     } catch (e) {

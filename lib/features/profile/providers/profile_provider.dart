@@ -9,7 +9,6 @@ class ProfileNotifier extends AsyncNotifier<UserProfile?> {
   @override
   Future<UserProfile?> build() async {
     final userId = ref.watch(currentUserIdProvider);
-    if (userId == null) return null;
     return ref.read(profileRepositoryProvider).getProfile(userId);
   }
 
@@ -17,7 +16,6 @@ class ProfileNotifier extends AsyncNotifier<UserProfile?> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final userId = ref.read(currentUserIdProvider);
-      if (userId == null) return null;
       return ref.read(profileRepositoryProvider).getProfile(userId);
     });
   }

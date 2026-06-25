@@ -9,11 +9,12 @@ class AppConfig {
 
   static String get supabaseUrl => dotenv.env['SUPABASE_URL'] ?? '';
   static String get supabaseAnonKey => dotenv.env['SUPABASE_ANON_KEY'] ?? '';
-  static String get aiProvider =>
-      (dotenv.env['AI_PROVIDER'] ?? 'gemini').toLowerCase();
-  static String get geminiApiKey => dotenv.env['GEMINI_API_KEY'] ?? '';
-  static String get openAiApiKey => dotenv.env['OPENAI_API_KEY'] ?? '';
 
-  static bool get isConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  static bool get isSupabaseConfigured =>
+      supabaseUrl.isNotEmpty &&
+      supabaseAnonKey.isNotEmpty &&
+      !supabaseUrl.contains('your-project');
+
+  @Deprecated('Use isSupabaseConfigured')
+  static bool get isConfigured => isSupabaseConfigured;
 }

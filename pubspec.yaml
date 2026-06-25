@@ -16,7 +16,7 @@ dependencies:
   go_router: ^14.8.1
   camera: ^0.11.1
   image_picker: ^1.1.2
-  image_cropper: ^9.0.0
+  image_cropper: ^12.2.1
   flutter_image_compress: ^2.4.0
   fl_chart: ^0.70.2
   flutter_dotenv: ^5.2.1
@@ -29,6 +29,9 @@ dependencies:
   connectivity_plus: ^6.1.4
   path_provider: ^2.1.5
   path: ^1.9.1
+  firebase_core: ^4.11.0
+  firebase_ai: ^3.13.1
+  firebase_auth: ^6.5.4
 
 dev_dependencies:
   flutter_test:

@@ -1,48 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:p023/features/auth/presentation/forgot_password_screen.dart';
-import 'package:p023/features/auth/presentation/login_screen.dart';
-import 'package:p023/features/auth/presentation/register_screen.dart';
 import 'package:p023/features/auth/presentation/splash_screen.dart';
 import 'package:p023/features/camera/presentation/analysis_screen.dart';
 import 'package:p023/features/camera/presentation/camera_screen.dart';
+import 'package:p023/features/onboarding/presentation/welcome_screen.dart';
 import 'package:p023/features/water/presentation/water_tracker_screen.dart';
-import 'package:p023/shared/providers/providers.dart';
 import 'package:p023/shared/widgets/app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
-
   return GoRouter(
     initialLocation: '/',
-    redirect: (context, state) {
-      final isLoggedIn = authState.valueOrNull ?? false;
-      final isAuthRoute = state.matchedLocation == '/login' ||
-          state.matchedLocation == '/register' ||
-          state.matchedLocation == '/forgot-password';
-      final isSplash = state.matchedLocation == '/';
-
-      if (isSplash) return null;
-      if (!isLoggedIn && !isAuthRoute) return '/login';
-      if (isLoggedIn && isAuthRoute) return '/home';
-      return null;
-    },
     routes: [
       GoRoute(
         path: '/',
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (context, state) => const RegisterScreen(),
-      ),
-      GoRoute(
-        path: '/forgot-password',
-        builder: (context, state) => const ForgotPasswordScreen(),
+        path: '/welcome',
+        builder: (context, state) => const WelcomeScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),

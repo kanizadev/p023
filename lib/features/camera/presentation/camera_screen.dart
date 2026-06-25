@@ -1,12 +1,12 @@
-import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:p023/core/theme/app_colors.dart';
+import 'package:p023/core/utils/platform_image_helper.dart';
 import 'package:p023/features/camera/providers/camera_provider.dart';
 
 class CameraScreen extends ConsumerStatefulWidget {
@@ -17,82 +17,33 @@ class CameraScreen extends ConsumerStatefulWidget {
 }
 
 class _CameraScreenState extends ConsumerState<CameraScreen> {
-  CameraController? _controller;
-  List<CameraDescription>? _cameras;
-  bool _isInitialized = false;
-  final _picker = ImagePicker();
+  bool _isProcessing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _initCamera();
-  }
+  Future<void> _pickImage(ImageSource source) async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
 
-  Future<void> _initCamera() async {
     try {
-      _cameras = await availableCameras();
-      if (_cameras == null || _cameras!.isEmpty) return;
-
-      _controller = CameraController(
-        _cameras!.first,
-        ResolutionPreset.high,
-        enableAudio: false,
+      final result = await PlatformImageHelper.pickAndCrop(
+        context,
+        source: source,
       );
-      await _controller!.initialize();
-      if (mounted) setState(() => _isInitialized = true);
+      if (result == null || !mounted) return;
+
+      ref.read(foodScanProvider.notifier).setImage(
+            bytes: result.bytes,
+            path: result.path,
+          );
+      context.push('/analysis');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Camera error: $e')),
+          SnackBar(content: Text('Failed to pick image: $e')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
     }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  Future<void> _takePhoto() async {
-    if (_controller == null || !_controller!.value.isInitialized) return;
-
-    try {
-      final photo = await _controller!.takePicture();
-      await _processImage(File(photo.path));
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to take photo: $e')),
-        );
-      }
-    }
-  }
-
-  Future<void> _pickFromGallery() async {
-    final image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      await _processImage(File(image.path));
-    }
-  }
-
-  Future<void> _processImage(File file) async {
-    final cropped = await ImageCropper().cropImage(
-      sourcePath: file.path,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'Crop Food Image',
-          toolbarColor: AppColors.primary,
-          toolbarWidgetColor: Colors.white,
-        ),
-        IOSUiSettings(title: 'Crop Food Image'),
-      ],
-    );
-
-    if (cropped == null) return;
-    ref.read(foodScanProvider.notifier).setImage(File(cropped.path));
-    if (mounted) context.push('/analysis');
   }
 
   @override
@@ -100,53 +51,88 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     final scanState = ref.watch(foodScanProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Scan Food'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.photo_library_outlined),
-            onPressed: _pickFromGallery,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: scanState.imageFile != null
-                ? _ImagePreview(file: scanState.imageFile!)
-                : _isInitialized && _controller != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: CameraPreview(_controller!),
-                      )
-                    : const Center(child: CircularProgressIndicator()),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                if (scanState.imageFile != null)
-                  IconButton.filled(
-                    onPressed: () => ref.read(foodScanProvider.notifier).reset(),
-                    icon: const Icon(Icons.refresh),
-                  ),
-                FloatingActionButton.large(
-                  onPressed: scanState.imageFile != null
-                      ? () => context.push('/analysis')
-                      : _takePhoto,
-                  child: Icon(
-                    scanState.imageFile != null
-                        ? Icons.arrow_forward
-                        : Icons.camera_alt,
-                  ),
-                ),
-                IconButton.filled(
-                  onPressed: _pickFromGallery,
-                  icon: const Icon(Icons.photo),
-                ),
-              ],
+      appBar: AppBar(title: const Text('AI Calorie Scan')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: scanState.imageBytes != null
+                  ? _ImagePreview(bytes: scanState.imageBytes!)
+                  : _ScanPrompt(isWeb: kIsWeb),
             ),
+            if (_isProcessing)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: LinearProgressIndicator(),
+              ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: _isProcessing
+                  ? null
+                  : () => _pickImage(ImageSource.camera),
+              icon: const Icon(Icons.camera_alt),
+              label: Text(kIsWeb ? 'Take Photo' : 'Open Camera'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _isProcessing
+                  ? null
+                  : () => _pickImage(ImageSource.gallery),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('Choose from Gallery'),
+            ),
+            if (scanState.imageBytes != null) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: () => ref.read(foodScanProvider.notifier).reset(),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Choose Different Image'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanPrompt extends StatelessWidget {
+  const _ScanPrompt({required this.isWeb});
+  final bool isWeb;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.sageTint100,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+      ),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.restaurant, size: 64, color: AppColors.primaryDark),
+          const SizedBox(height: 16),
+          Text(
+            isWeb ? 'Upload a food photo' : 'Capture or upload food',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isWeb
+                ? 'Take a photo and AI will count the calories.'
+                : 'Take a clear photo — AI detects food and counts calories.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -155,17 +141,14 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 }
 
 class _ImagePreview extends StatelessWidget {
-  const _ImagePreview({required this.file});
-  final File file;
+  const _ImagePreview({required this.bytes});
+  final Uint8List bytes;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Image.file(file, fit: BoxFit.cover, width: double.infinity),
-      ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Image.memory(bytes, fit: BoxFit.cover, width: double.infinity),
     );
   }
 }

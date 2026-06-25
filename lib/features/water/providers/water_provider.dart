@@ -31,8 +31,6 @@ class WaterNotifier extends AsyncNotifier<WaterState> {
 
   Future<WaterState> _load() async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return const WaterState();
-
     final today = DateTime.now();
     final repo = ref.read(waterRepositoryProvider);
     final profile = ref.read(profileProvider).valueOrNull;
@@ -49,7 +47,6 @@ class WaterNotifier extends AsyncNotifier<WaterState> {
 
   Future<void> addWater(int amountMl) async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
 
     state = const AsyncLoading();
     await ref.read(waterRepositoryProvider).addWaterLog(userId, amountMl);

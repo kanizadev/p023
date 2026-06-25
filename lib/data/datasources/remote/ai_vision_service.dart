@@ -1,129 +1,73 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
-import 'package:p023/core/config/app_config.dart';
+import 'package:firebase_ai/firebase_ai.dart';
 import 'package:p023/core/errors/app_exception.dart';
 import 'package:p023/domain/entities/food_analysis.dart';
 
 class AiVisionService {
   static const _foodPrompt = '''
-Analyze this food image and return ONLY valid JSON with this exact structure:
-{
-  "foods": [
-    {
-      "name": "Food name",
-      "portion_grams": 150,
-      "calories": 248,
-      "protein": 46,
-      "carbs": 0,
-      "fat": 5
-    }
-  ],
-  "total_calories": 248,
-  "total_protein": 46,
-  "total_carbs": 0,
-  "total_fat": 5
-}
-Estimate portion sizes and nutrition realistically. Return only JSON, no markdown.
+You are a nutrition expert. Analyze this food image and estimate calories and macros.
+Identify each visible food item separately.
+Estimate realistic portion sizes in grams.
+Calculate calories and macros per item and accurate totals.
+If unsure, give your best reasonable estimate.
 ''';
 
+  static final _foodAnalysisSchema = Schema.object(
+    properties: {
+      'foods': Schema.array(
+        items: Schema.object(
+          properties: {
+            'name': Schema.string(),
+            'portion_grams': Schema.number(),
+            'calories': Schema.number(),
+            'protein': Schema.number(),
+            'carbs': Schema.number(),
+            'fat': Schema.number(),
+          },
+        ),
+      ),
+      'total_calories': Schema.number(),
+      'total_protein': Schema.number(),
+      'total_carbs': Schema.number(),
+      'total_fat': Schema.number(),
+    },
+  );
+
+  GenerativeModel? _model;
+
+  GenerativeModel get _generativeModel {
+    return _model ??= FirebaseAI.googleAI().generativeModel(model: 'gemini-2.5-flash');
+  }
+
   Future<FoodAnalysis> analyzeFoodImage(List<int> imageBytes) async {
-    if (AppConfig.aiProvider == 'openai') {
-      return _analyzeWithOpenAi(imageBytes);
-    }
-    return _analyzeWithGemini(imageBytes);
-  }
-
-  Future<FoodAnalysis> _analyzeWithGemini(List<int> imageBytes) async {
-    final apiKey = AppConfig.geminiApiKey;
-    if (apiKey.isEmpty) {
-      throw const AiException('Gemini API key not configured');
-    }
-
-    final base64Image = base64Encode(imageBytes);
-    final url = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey',
-    );
-
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {'text': _foodPrompt},
-              {
-                'inline_data': {
-                  'mime_type': 'image/jpeg',
-                  'data': base64Image,
-                },
-              },
-            ],
-          },
+    try {
+      final response = await _generativeModel.generateContent(
+        [
+          Content.multi([
+            TextPart(_foodPrompt),
+            InlineDataPart('image/jpeg', Uint8List.fromList(imageBytes)),
+          ]),
         ],
-        'generationConfig': {'temperature': 0.2},
-      }),
-    );
+        generationConfig: GenerationConfig(
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: _foodAnalysisSchema,
+        ),
+      );
 
-    if (response.statusCode != 200) {
-      throw AiException('Gemini API error: ${response.body}');
+      final text = response.text;
+      if (text == null || text.isEmpty) {
+        throw const AiException('No calorie analysis returned from Firebase AI');
+      }
+
+      return _parseAnalysis(text);
+    } on AiException {
+      rethrow;
+    } catch (e) {
+      throw AiException('Firebase AI error: $e');
     }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final text = data['candidates']?[0]?['content']?['parts']?[0]?['text']
-        as String?;
-    if (text == null) {
-      throw const AiException('No analysis returned from Gemini');
-    }
-
-    return _parseAnalysis(text);
-  }
-
-  Future<FoodAnalysis> _analyzeWithOpenAi(List<int> imageBytes) async {
-    final apiKey = AppConfig.openAiApiKey;
-    if (apiKey.isEmpty) {
-      throw const AiException('OpenAI API key not configured');
-    }
-
-    final base64Image = base64Encode(imageBytes);
-    final url = Uri.parse('https://api.openai.com/v1/chat/completions');
-
-    final response = await http.post(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $apiKey',
-      },
-      body: jsonEncode({
-        'model': 'gpt-4o-mini',
-        'messages': [
-          {
-            'role': 'user',
-            'content': [
-              {'type': 'text', 'text': _foodPrompt},
-              {
-                'type': 'image_url',
-                'image_url': {'url': 'data:image/jpeg;base64,$base64Image'},
-              },
-            ],
-          },
-        ],
-        'max_tokens': 1000,
-      }),
-    );
-
-    if (response.statusCode != 200) {
-      throw AiException('OpenAI API error: ${response.body}');
-    }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final text = data['choices']?[0]?['message']?['content'] as String?;
-    if (text == null) {
-      throw const AiException('No analysis returned from OpenAI');
-    }
-
-    return _parseAnalysis(text);
   }
 
   FoodAnalysis _parseAnalysis(String text) {
@@ -137,7 +81,7 @@ Estimate portion sizes and nutrition realistically. Return only JSON, no markdow
       final json = jsonDecode(cleaned) as Map<String, dynamic>;
       return FoodAnalysis.fromJson(json);
     } catch (e) {
-      throw AiException('Failed to parse AI response: $e');
+      throw AiException('Failed to parse AI calorie response: $e');
     }
   }
 }

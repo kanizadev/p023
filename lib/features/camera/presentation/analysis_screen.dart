@@ -49,7 +49,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Food Analysis'),
+        title: const Text('AI Calorie Scan'),
         actions: [
           if (_editableAnalysis != null)
             IconButton(
@@ -59,18 +59,35 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         ],
       ),
       body: scanState.status == CameraState.analyzing
-          ? const LoadingView(message: 'Analyzing your food with AI...')
+          ? const LoadingView(message: 'AI is counting calories...')
           : scanState.status == CameraState.error
-              ? Center(
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(scanState.error ?? 'Analysis failed'),
+                      Icon(Icons.error_outline,
+                          size: 48, color: Colors.red.shade300),
                       const SizedBox(height: 16),
-                      ElevatedButton(
+                      Text(
+                        'Could not detect calories',
+                        style: Theme.of(context).textTheme.titleLarge,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        scanState.error ?? 'Analysis failed',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton.icon(
                         onPressed: () =>
                             ref.read(foodScanProvider.notifier).analyzeImage(),
-                        child: const Text('Retry'),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try Again'),
                       ),
                     ],
                   ),
@@ -89,13 +106,13 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (scanState.imageFile != null)
+          if (scanState.imageBytes != null)
             Hero(
               tag: 'food_image',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: Image.file(
-                  scanState.imageFile!,
+                child: Image.memory(
+                  scanState.imageBytes!,
                   height: 200,
                   width: double.infinity,
                   fit: BoxFit.cover,
@@ -241,7 +258,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
   Future<void> _saveMeal(FoodScanState scanState) async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null || _editableAnalysis == null) return;
+    if (_editableAnalysis == null) return;
 
     setState(() => _isSaving = true);
     try {

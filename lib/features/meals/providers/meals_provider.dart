@@ -77,7 +77,6 @@ class MealsNotifier extends Notifier<MealsState> {
 
   Future<void> loadMeals({bool refresh = false}) async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
 
     if (state.isLoading) return;
     state = state.copyWith(isLoading: true);

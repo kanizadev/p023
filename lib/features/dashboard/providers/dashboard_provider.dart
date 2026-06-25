@@ -43,19 +43,6 @@ class DashboardNotifier extends AsyncNotifier<DashboardData> {
 
   Future<DashboardData> _load() async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) {
-      return const DashboardData(
-        caloriesConsumed: 0,
-        calorieGoal: AppConstants.defaultCalorieGoal,
-        protein: 0,
-        carbs: 0,
-        fat: 0,
-        weeklyCalories: {},
-        waterTotal: 0,
-        waterGoal: AppConstants.defaultWaterGoalMl,
-      );
-    }
-
     final today = DateTime.now();
     final mealRepo = ref.read(mealRepositoryProvider);
     final waterRepo = ref.read(waterRepositoryProvider);
@@ -89,7 +76,6 @@ class DashboardNotifier extends AsyncNotifier<DashboardData> {
 
 final todayMealsProvider = FutureProvider<List<Meal>>((ref) async {
   final userId = ref.watch(currentUserIdProvider);
-  if (userId == null) return [];
   final today = DateTime.now();
   return ref.read(mealRepositoryProvider).getMeals(
         userId: userId,

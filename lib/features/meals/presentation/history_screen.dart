@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:p023/core/constants/app_constants.dart';
@@ -8,6 +7,7 @@ import 'package:p023/domain/entities/meal.dart';
 import 'package:p023/features/meals/providers/meals_provider.dart';
 import 'package:p023/shared/widgets/empty_state_view.dart';
 import 'package:p023/shared/widgets/loading_view.dart';
+import 'package:p023/shared/widgets/meal_image.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -193,25 +193,7 @@ class _MealCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.all(12),
-        leading: meal.imageUrl != null
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: CachedNetworkImage(
-                  imageUrl: meal.imageUrl!,
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                ),
-              )
-            : Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.restaurant, color: AppColors.primary),
-              ),
+        leading: MealImage(imageUrl: meal.imageUrl, width: 56, height: 56),
         title: Text(
           meal.items.map((e) => e.foodName).join(', '),
           maxLines: 1,

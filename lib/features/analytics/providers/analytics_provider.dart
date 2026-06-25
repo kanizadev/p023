@@ -36,19 +36,6 @@ class AnalyticsNotifier extends AsyncNotifier<AnalyticsData> {
 
   Future<AnalyticsData> _load() async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) {
-      return const AnalyticsData(
-        dailyCalories: 0,
-        weeklyCalories: {},
-        monthlyCalories: {},
-        dailyMacros: {},
-        weightLogs: [],
-        calorieGoal: 2000,
-        currentWeight: null,
-        goalWeight: null,
-      );
-    }
-
     final today = DateTime.now();
     final mealRepo = ref.read(mealRepositoryProvider);
     final weightRepo = ref.read(weightRepositoryProvider);
@@ -83,7 +70,6 @@ class AnalyticsNotifier extends AsyncNotifier<AnalyticsData> {
 
   Future<void> addWeight(double weight) async {
     final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
     await ref.read(weightRepositoryProvider).addWeightLog(userId, weight);
     await refresh();
   }

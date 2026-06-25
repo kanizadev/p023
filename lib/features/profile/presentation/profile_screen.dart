@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:p023/core/constants/app_constants.dart';
 import 'package:p023/core/theme/app_colors.dart';
@@ -64,14 +64,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final image = await picker.pickImage(source: ImageSource.gallery);
     if (image == null) return;
 
-    final url = await ref
+    final path = await ref
         .read(profileRepositoryProvider)
         .uploadAvatar(userId, image.path);
 
     final profile = ref.read(profileProvider).valueOrNull;
     if (profile != null) {
       await ref.read(profileProvider.notifier).updateProfile(
-            profile.copyWith(avatarUrl: url),
+            profile.copyWith(avatarUrl: path),
           );
     }
   }
@@ -104,11 +104,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _logout() async {
-    await ref.read(authRepositoryProvider).signOut();
-    if (mounted) context.go('/login');
-  }
-
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
@@ -132,7 +127,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         loading: () => const LoadingView(),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (data) {
-          if (!_isEditing && userId != null) {
+          if (!_isEditing) {
             _initControllers(data);
           }
 
@@ -141,13 +136,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Center(
                 child: GestureDetector(
-                  onTap: userId != null ? () => _pickAvatar(userId) : null,
+                  onTap: () => _pickAvatar(userId),
                   child: CircleAvatar(
                     radius: 50,
                     backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                    backgroundImage: data?.avatarUrl != null
-                        ? CachedNetworkImageProvider(data!.avatarUrl!)
-                        : null,
+                    backgroundImage: _avatarImage(data?.avatarUrl),
                     child: data?.avatarUrl == null
                         ? const Icon(Icons.person, size: 50)
                         : null,
@@ -157,9 +150,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 8),
               Center(
                 child: Text(
-                  data?.name ?? 'Set up your profile',
+                  data?.name ?? 'Your Profile',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
+                      ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: Text(
+                  'All data saved on this device',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                 ),
               ),
@@ -168,7 +170,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildField('Name', _name),
                 _buildField('Age', _age, isNumber: true),
                 DropdownButtonFormField<String>(
-                  value: _gender,
+                  initialValue: _gender,
                   decoration: const InputDecoration(labelText: 'Gender'),
                   items: AppConstants.genders
                       .map((g) => DropdownMenuItem(value: g, child: Text(g)))
@@ -180,7 +182,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildField('Weight (kg)', _weight, isNumber: true),
                 _buildField('Goal Weight (kg)', _goalWeight, isNumber: true),
                 DropdownButtonFormField<String>(
-                  value: _activityLevel,
+                  initialValue: _activityLevel,
                   decoration: const InputDecoration(labelText: 'Activity Level'),
                   items: AppConstants.activityLevels
                       .map((a) => DropdownMenuItem(value: a, child: Text(a)))
@@ -192,9 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildField('Water Goal (ml)', _waterGoal, isNumber: true),
                 const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: _isSaving || userId == null
-                      ? null
-                      : () => _saveProfile(userId),
+                  onPressed: _isSaving ? null : () => _saveProfile(userId),
                   child: _isSaving
                       ? const SizedBox(
                           height: 20,
@@ -229,21 +229,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 32),
-              OutlinedButton.icon(
-                onPressed: _logout,
-                icon: const Icon(Icons.logout),
-                label: const Text('Sign Out'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accent,
-                  side: const BorderSide(color: AppColors.accent),
-                ),
-              ),
             ],
           );
         },
       ),
     );
+  }
+
+  ImageProvider? _avatarImage(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http')) return NetworkImage(path);
+    final file = File(path);
+    if (file.existsSync()) return FileImage(file);
+    return null;
   }
 
   Widget _buildField(String label, TextEditingController controller,
