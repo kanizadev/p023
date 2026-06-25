@@ -1,5 +1,5 @@
 name: p023
-description: CalorieAI - AI-powered calorie counter and nutrition tracking app.
+description: CalorieAI - AI-powered calorie counter and nutrition tracking app with Flutter, Firebase, Supabase, camera-based food recognition, meal tracking, water intake logging, weight analytics, and offline support.
 publish_to: 'none'
 version: 1.0.0+1
 
