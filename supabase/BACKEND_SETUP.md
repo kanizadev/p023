@@ -17,35 +17,41 @@ This creates:
 - storage bucket policies
 - auto-create profile trigger on signup
 
-## 2) Deploy AI edge function
+## 2) Deploy edge functions
 
-Install Supabase CLI and login:
-
-```bash
-supabase login
-supabase link --project-ref YOUR_PROJECT_REF
-```
-
-Set secrets:
+### AI food scan (optional — Firebase AI is used by default)
 
 ```bash
 supabase secrets set AI_PROVIDER=gemini
 supabase secrets set GEMINI_API_KEY=YOUR_GEMINI_KEY
-supabase secrets set OPENAI_API_KEY=YOUR_OPENAI_KEY
-```
-
-Deploy function:
-
-```bash
 supabase functions deploy analyze-food
 ```
 
+### FatSecret food search proxy (recommended for production)
+
+```bash
+supabase secrets set FATSECRET_CLIENT_ID=YOUR_CLIENT_ID
+supabase secrets set FATSECRET_CLIENT_SECRET=YOUR_CLIENT_SECRET
+supabase functions deploy fatsecret
+```
+
+See [FATSECRET_SETUP.md](../FATSECRET_SETUP.md) for IP whitelisting details.
+
 ## 3) App integration
 
-This project now calls the edge function from Flutter by default.
-AI keys are no longer needed in the mobile app `.env`.
+### FatSecret proxy
 
-`POST /functions/v1/analyze-food`
+`POST /functions/v1/fatsecret`
+
+```json
+{ "action": "search", "query": "chicken" }
+```
+
+```json
+{ "action": "getFood", "foodId": "3364" }
+```
+
+### AI scan (legacy edge function)
 
 Body:
 

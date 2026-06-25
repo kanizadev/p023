@@ -297,6 +297,7 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = [
       _ActionItem(Icons.camera_alt_rounded, 'Scan Food', '/camera'),
+      _ActionItem(Icons.search_rounded, 'Search Food', '/food-search'),
       _ActionItem(Icons.history_rounded, 'History', '/history'),
       _ActionItem(Icons.water_drop_rounded, 'Water', '/water'),
       _ActionItem(Icons.show_chart_rounded, 'Progress', '/analytics'),

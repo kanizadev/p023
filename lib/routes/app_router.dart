@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:p023/features/auth/presentation/splash_screen.dart';
 import 'package:p023/features/camera/presentation/analysis_screen.dart';
 import 'package:p023/features/camera/presentation/camera_screen.dart';
+import 'package:p023/features/food_search/presentation/food_search_screen.dart';
 import 'package:p023/features/onboarding/presentation/welcome_screen.dart';
 import 'package:p023/features/water/presentation/water_tracker_screen.dart';
 import 'package:p023/shared/widgets/app_shell.dart';
@@ -55,6 +56,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/analysis',
         builder: (context, state) => const AnalysisScreen(),
+      ),
+      GoRoute(
+        path: '/food-search',
+        builder: (context, state) => const FoodSearchScreen(),
       ),
       GoRoute(
         path: '/water',

@@ -15,6 +15,17 @@ class AppConfig {
       supabaseAnonKey.isNotEmpty &&
       !supabaseUrl.contains('your-project');
 
+  static String get fatSecretClientId =>
+      dotenv.env['FATSECRET_CLIENT_ID'] ?? '';
+  static String get fatSecretClientSecret =>
+      dotenv.env['FATSECRET_CLIENT_SECRET'] ?? '';
+
+  static bool get isFatSecretConfigured =>
+      fatSecretClientId.isNotEmpty &&
+      fatSecretClientSecret.isNotEmpty &&
+      !fatSecretClientId.contains('your_') &&
+      !fatSecretClientSecret.contains('your_');
+
   @Deprecated('Use isSupabaseConfigured')
   static bool get isConfigured => isSupabaseConfigured;
 }
